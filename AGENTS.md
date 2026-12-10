@@ -17,6 +17,8 @@ Panduan ini berlaku untuk pekerjaan di folder proyek dan di tiga repo ScamTracke
 
 Sertakan aturan ini di root setiap repo saat mulai menyiapkan checkout yang berdiri sendiri. Simpan salinannya sebagai `AGENTS.md` agar aturan terbaca saat agent bekerja dari repo tersebut.
 
+File skill dan acuan produk berada di workspace utama ScamTracker. Saat membaca salinan panduan ini dari `repos/scam-tracker-*`, buka tautan skill dan acuan produk dari root workspace utama.
+
 ## Acuan kerja dan verifikasi
 
 - Gunakan [Ponytail](.agents/skills/ponytail/SKILL.md) saat mengerjakan kode. Ikuti pendekatan terkecil yang memenuhi scope dan pengujian yang ditetapkan PRD serta SRS.
@@ -31,3 +33,17 @@ Sertakan aturan ini di root setiap repo saat mulai menyiapkan checkout yang berd
 - Pertahankan kontrak OpenAPI dan job yang kompatibel saat repo dirilis terpisah. Tempatkan perubahan skema dan migrasi di backend. Uji versi frontend, backend, dan worker yang akan dirilis bersama.
 - Jalankan QA browser interaktif melalui Chrome DevTools MCP. Jalankan tes otomatis dan pemeriksaan observabilitas lewat perintah repo, CI, atau API internal. Gunakan data sintetis untuk lokal dan CI, serta laporkan pemeriksaan yang belum bisa dijalankan.
 - Simpan credential di secret manager, GitHub Actions Secrets, atau konfigurasi privat server. Jauhkan secret, OTP, dan data pribadi dari commit, log, serta artefak pengujian.
+
+## Skill desain tambahan
+
+Baca skill yang sesuai dengan tugas dan gunakan Brand Identity ScamTracker sebagai acuan visual. Untuk animasi dan efek frontend, ikuti effect-ui. Verifikasi UI lewat Chrome DevTools MCP.
+
+| Skill | Kapan digunakan |
+|---|---|
+| [Brand](.agents/skills/brand/SKILL.md) | Menulis materi bermerek, menyelaraskan nada bahasa, atau memeriksa konsistensi identitas dan aset. |
+| [Design](.agents/skills/design/SKILL.md) | Mengerjakan konsep desain visual lintas aset ketika tugas mencakup identitas, logo, ikon, atau materi kampanye. |
+| [Design System](.agents/skills/design-system/SKILL.md) | Membuat dan memperbarui token desain, spesifikasi komponen, serta dokumentasi design system. |
+| [UI Styling](.agents/skills/ui-styling/SKILL.md) | Mengimplementasikan tampilan dengan Tailwind CSS dan shadcn/ui, termasuk formulir, dialog, tabel, serta perilaku responsif. |
+| [UI UX Pro Max](.agents/skills/ui-ux-pro-max/SKILL.md) | Merancang atau meninjau alur interaksi, hierarki, aksesibilitas, layout responsif, tipografi, dan visualisasi data. |
+| [Banner Design](.agents/skills/banner-design/SKILL.md) | Membuat banner kampanye, materi sosial, iklan, atau aset hero saat diminta. |
+| [Slides](.agents/skills/slides/SKILL.md) | Membuat presentasi HTML bermerek untuk demo, pembaruan proyek, atau materi lain yang diminta dalam format tersebut. |
