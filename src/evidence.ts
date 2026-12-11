@@ -31,7 +31,7 @@ const configSchema = z.object({
 });
 
 type Evidence = { id: string; mime: string; size: number; quarantine_key: string; sha256: string };
-type Log = { info(msg: string): void; error(msg: string): void };
+type Log = { info(data: { requestId?: string; jobId?: string }, msg: string): void; error(msg: string): void };
 
 export function magicType(bytes: Buffer) {
   if (bytes.subarray(0, 3).equals(Buffer.from([255, 216, 255]))) return 'image/jpeg';
@@ -159,6 +159,11 @@ export function startEvidenceWorker(redis: string, log: Log) {
   }, { connection, concurrency: 2 });
 
   worker.on('error', () => log.error('Evidence worker connection error'));
+  worker.on('completed', job => {
+    void pool.query<{request_id: string | null}>("select to_jsonb(report_outbox)->>'request_id' as request_id from public.report_outbox where id=$1", [job.id])
+      .then(result => log.info({ requestId: result.rows[0]?.request_id ?? undefined, jobId: job.id }, 'Evidence job completed'))
+      .catch(() => log.error('Evidence correlation unavailable'));
+  });
   worker.on('failed', job => {
     if (!job || job.attemptsMade < (job.opts.attempts ?? 1)) return;
     const data = jobData.safeParse(job.data);
@@ -180,9 +185,28 @@ export function startEvidenceWorker(redis: string, log: Log) {
   const timer = setInterval(() => {
     if (!polling) polling = publish().catch(() => log.error('Evidence outbox awaiting retry')).finally(() => { polling = undefined; });
   }, 1200);
+  let maintenance: Promise<void> | undefined;
+  async function maintainDrafts() {
+    await pool.query('select public.schedule_draft_reminders()');
+    await pool.query('select public.expire_private_drafts()');
+    const pending = await pool.query<{key: string}>('select key from public.evidence_cleanup order by created_at limit 50');
+    for (const { key } of pending.rows) {
+      if (!/^(?:dev\/)?(?:quarantine|originals|derivatives)\/[a-f0-9-]{36}(?:\.png)?$/.test(key)) {
+        log.error('Unexpected private draft cleanup key');
+        continue;
+      }
+      await client.send(new DeleteObjectCommand({ Bucket: bucket, Key: key }), { abortSignal: AbortSignal.timeout(8000) });
+      await pool.query('delete from public.evidence_cleanup where key=$1', [key]);
+    }
+  }
+  const retention = process.env.DRAFT_RETENTION_ENABLED === 'true' ? setInterval(() => {
+    if (!maintenance) maintenance = maintainDrafts().catch(() => log.error('Draft maintenance awaiting retry'))
+      .finally(() => { maintenance = undefined; });
+  }, 30_000) : undefined;
   return async () => {
     clearInterval(timer);
-    await polling;
+    clearInterval(retention);
+    await Promise.all([polling, maintenance]);
     await Promise.all([worker.close(), queue.close()]);
     await pool.end();
     client.destroy();
