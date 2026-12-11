@@ -1,0 +1,26 @@
+import { Worker } from 'bullmq';
+import pino from 'pino';
+import { z } from 'zod';
+import contract from '../contracts/smoke-v1.json';
+import { smokeJob } from './job';
+import { redisConnection } from './redis';
+
+const logger = pino();
+const config = z.string().refine(value => URL.canParse(value) && ['redis:', 'rediss:'].includes(new URL(value).protocol)).safeParse(process.env.REDIS_URL);
+if (!config.success) {
+  logger.error('Invalid configuration: REDIS_URL');
+  process.exit(1);
+}
+
+const worker = new Worker(contract.queue, async job => {
+  const { data } = smokeJob.parse(job);
+  logger.info({ jobId: job.id, requestId: data.requestId }, 'foundation job completed');
+  return { requestId: data.requestId, version: contract.version };
+}, { connection: redisConnection(config.data) });
+
+worker.on('ready', () => logger.info('worker ready'));
+worker.on('error', () => logger.error('worker connection error'));
+worker.on('failed', job => logger.error({ jobId: job?.id }, 'foundation job failed'));
+for (const signal of ['SIGTERM', 'SIGINT'] as const) {
+  process.once(signal, async () => { await worker.close(); });
+}

@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "queue": "foundation",
+  "name": "smoke",
+  "data": {
+    "requestId": "uuid"
+  }
+}
