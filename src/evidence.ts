@@ -189,7 +189,15 @@ export function startEvidenceWorker(redis: string, log: Log) {
   async function maintainDrafts() {
     await pool.query('select public.schedule_draft_reminders()');
     await pool.query('select public.expire_private_drafts()');
-    const pending = await pool.query<{key: string}>('select key from public.evidence_cleanup order by created_at limit 50');
+    const pending = await pool.query<{key: string}>(`
+      select c.key from public.evidence_cleanup c
+      where not exists (
+        select 1 from public.report_evidence e where c.key in (e.quarantine_key, e.original_key, e.derivative_key)
+      ) and not exists (
+        select 1 from public.evidence_redactions r where r.object_key=c.key
+      )
+      order by c.created_at limit 50
+    `);
     for (const { key } of pending.rows) {
       if (!/^(?:dev\/)?(?:quarantine|originals|derivatives)\/[a-f0-9-]{36}(?:\.png)?$/.test(key)) {
         log.error('Unexpected private draft cleanup key');
