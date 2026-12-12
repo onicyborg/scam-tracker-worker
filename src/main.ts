@@ -5,6 +5,7 @@ import contract from '../contracts/smoke-v1.json';
 import { smokeJob } from './job';
 import { redisConnection } from './redis';
 import { startEvidenceWorker } from './evidence';
+import { startExportWorker } from './exports';
 
 const logger = pino();
 const config = z.string().refine(value => URL.canParse(value) && ['redis:', 'rediss:'].includes(new URL(value).protocol)).safeParse(process.env.REDIS_URL);
@@ -14,6 +15,7 @@ if (!config.success) {
 }
 
 const closeEvidence = process.env.EVIDENCE_WORKER_ENABLED === 'true' ? startEvidenceWorker(config.data, logger) : undefined;
+const closeExports = startExportWorker(config.data, logger);
 
 const worker = new Worker(contract.queue, async job => {
   const { data } = smokeJob.parse(job);
@@ -25,5 +27,5 @@ worker.on('ready', () => logger.info('worker ready'));
 worker.on('error', () => logger.error('worker connection error'));
 worker.on('failed', job => logger.error({ jobId: job?.id }, 'foundation job failed'));
 for (const signal of ['SIGTERM', 'SIGINT'] as const) {
-  process.once(signal, async () => { await Promise.all([worker.close(), closeEvidence?.()]); });
+  process.once(signal, async () => { await Promise.all([worker.close(), closeEvidence?.(), closeExports?.()]); });
 }
