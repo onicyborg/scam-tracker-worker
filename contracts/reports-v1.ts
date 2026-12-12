@@ -46,6 +46,7 @@ export type ReportFields = {
 };
 export type ReportEvidence = { id: string; mime: string; size: number; status: EvidenceStatus; reason: string | null };
 export type ReportView = {
+  caseId?: string | null;
   id: string;
   version: number;
   state: ReportStatus;
