@@ -5,7 +5,10 @@
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1189.0",
     "bullmq": "6.7.13",
+    "exceljs": "^4.4.0",
+    "fflate": "^0.8.4",
     "ioredis": "6.0.0",
+    "pdfkit": "^0.21.0",
     "pg": "^8.23.1",
     "pino": "10.4.0",
     "sharp": "^0.35.6",
@@ -13,6 +16,7 @@
   },
   "devDependencies": {
     "@types/node": "^24.19.5",
+    "@types/pdfkit": "^0.17.7",
     "@types/pg": "^8.23.1",
     "eslint": "^9.39.5",
     "tsc-watch": "^7.2.1",
@@ -26,5 +30,10 @@
     "typecheck": "tsc --noEmit",
     "test": "node --test dist/src/*.test.js",
     "start:dev": "tsc-watch --noClear --onSuccess \"node --env-file-if-exists=.env dist/src/main.js\""
+  },
+  "pnpm": {
+    "overrides": {
+      "exceljs>unzipper": "^0.12.5"
+    }
   }
 }
